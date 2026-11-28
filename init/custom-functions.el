@@ -147,7 +147,10 @@ With argument, do this that many times."
 (defun my/quit-dired-other-window ()
   (interactive)
   (if (or (not (eq major-mode 'dired-mode))
-          (one-window-p))
+          ;; Side windows (popups, treemacs) do not count: with only them
+          ;; left, `delete-window' would fail on the main window.
+          (seq-every-p (lambda (window) (window-parameter window 'window-side))
+                       (cdr (window-list nil 'nomini))))
       (keyboard-quit)
     (unless (bound-and-true-p server-buffer-clients)
       (kill-this-buffer))

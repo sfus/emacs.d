@@ -351,6 +351,13 @@
   ;; Leave placement to `display-buffer-alist'.
   (setq popper-display-control nil)
   (popper-mode 1)
+
+  ;; Close the latest popup on C-g, as popwin did.
+  (defun my/popper-close-on-quit (&rest _)
+    (when (and (bound-and-true-p popper-mode)
+               popper-open-popup-alist)
+      (popper-close-latest)))
+  (advice-add 'keyboard-quit :before #'my/popper-close-on-quit)
   ) ;; popper
 
 
