@@ -335,6 +335,16 @@
   ;; Direx
   (push '(direx:direx-mode :position left :width 40 :dedicated t) popwin:special-display-config)
 
+  ;; popwin calls `delete-other-windows' on the selected window when it
+  ;; makes a popup, which fails on a side window such as treemacs'.
+  ;; Build the popup from the frame's main window instead.
+  (defun my/popwin--avoid-side-window (window)
+    (if (window-parameter window 'window-side)
+        (window-main-window (window-frame window))
+      window))
+  (advice-add 'popwin:last-selected-window :filter-return
+              #'my/popwin--avoid-side-window)
+
   ) ;; popwin
 
 
