@@ -272,123 +272,207 @@
   ) ;; elscreen
 
 
-;;; popwin
-(use-package popwin
+;;; popper
+;; -> https://github.com/karthink/popper
+(use-package popper
   :ensure t
-  ;;:bind-keymap ("M-g w" . popwin:keymap)
-  ;;:bind ("M-g w i" . import-popwin)
-  ;; ;; helm binding
-  ;; ;; (global-set-key (kbd "C-h l")  'popwin:popup-last-buffer)
-  ;; ;; (global-set-key (kbd "C-h SPC") 'popwin:select-popup-window)
-
-  :config
-  (popwin-mode 1)
-
-  ;; remove from default config
-  (dolist (stuff '("*vc-diff*" "*vc-change-log*"))
-    (delete stuff popwin:special-display-config))
-
-  ;; basic
-  (push '("*Help*" :stick t :noselect t) popwin:special-display-config)
-  (push '("*sdic*") popwin:special-display-config)
-
-  ;; Ruby
-  (push '("*ri-doc*" :stick t :height 20) popwin:special-display-config)
-  (push '(inf-ruby-mode :stick t :height 20) popwin:special-display-config)
-
-  ;; python
-  (push '("*Python*"   :stick t) popwin:special-display-config)
-  (push '("*Python Help*" :stick t :height 20) popwin:special-display-config)
-  (push '("*jedi:doc*" :stick t :noselect t) popwin:special-display-config)
-
-  ;; Go
-  (push '("^\*go-direx:" :position left :width 0.3 :dedicated t :stick t :regexp t)
-        popwin:special-display-config)
-
-  ;; flycheck
-  (push '(flycheck-error-list-mode :stick t) popwin:special-display-config)
-
-  ;; CoffeeScript
-  (push '("*CoffeeREPL*" :stick t) popwin:special-display-config)
-
-  ;; Clojure
-  (push '(cider-repl-mode :stick t) popwin:special-display-config)
-
-  ;; Slime
-  ;;   Apropos
-  (push '("*slime-apropos*") popwin:special-display-config)
-  ;;   Macroexpand
-  (push '("*slime-macroexpansion*") popwin:special-display-config)
-  ;;   Help
-  (push '("*slime-description*") popwin:special-display-config)
-  ;;   Compilation
-  (push '("*slime-compilation*" :noselect t) popwin:special-display-config)
-  ;;   Cross-reference
-  (push '("*slime-xref*") popwin:special-display-config)
-  ;;   Debugger
-  (push '(sldb-mode :stick t) popwin:special-display-config)
-  ;;   REPL
-  (push '(slime-repl-mode) popwin:special-display-config)
-  ;;   Connections
-  (push '(slime-connection-list-mode) popwin:special-display-config)
-
-  ;; Direx
-  (push '(direx:direx-mode :position left :width 40 :dedicated t) popwin:special-display-config)
-
-  ;; popwin calls `delete-other-windows' on the selected window when it
-  ;; makes a popup, which fails on a side window such as treemacs'.
-  ;; Build the popup from the frame's main window instead.
-  (defun my/popwin--avoid-side-window (window)
-    (if (window-parameter window 'window-side)
-        (window-main-window (window-frame window))
-      window))
-  (advice-add 'popwin:last-selected-window :filter-return
-              #'my/popwin--avoid-side-window)
-
-  ) ;; popwin
-
-
-;;;; direx
-;; -> https://github.com/m2ym/direx-el
-(use-package direx
-  :ensure t
-  :bind (("C-c j" . my/dired-jump)
-         :map direx:direx-mode-map
-         ("C-h" . direx:up-item)
-         ("C-g" . quit-window))
-
+  :bind (("C-c p" . popper-toggle)
+         ("C-c P" . popper-cycle))
   :init
-  ;; http://syohex.hatenablog.com/entry/20130202/1359814263
-  (defun my/dired-jump ()
-    (interactive)
-    (cond (current-prefix-arg
-           (dired-jump))
-          ((not (one-window-p)
-                ;; (< (window-width) 100)
-                )
-           (or (ignore-errors
-                 (direx-project:jump-to-project-root) t)
-               (direx:jump-to-directory)))
-          (t
-           (or (ignore-errors
-                 (direx-project:jump-to-project-root-other-window) t)
-               (direx:jump-to-directory-other-window)))))
+  (defconst my/popup-side-window-functions
+    '(display-buffer-reuse-window display-buffer-in-side-window))
 
-  :config
-  ;; direx:item leaves children/overlay/open without :initform and reads
-  ;; them before they are set; current EIEIO signals unbound-slot there.
-  ;; Read unbound slots as nil, as older EIEIO did.
-  (cl-defmethod slot-unbound ((_obj direx:item) _class _slot _fn) nil)
+  ;; Each rule is (CONDITION . ACTION).  CONDITION is a buffer-name
+  ;; regexp or a major mode, which both popper and `display-buffer-alist'
+  ;; accept.  ACTION, a `display-buffer' action, replaces the default
+  ;; bottom side window of 15 lines.
+  (defconst my/popup-buffer-rules
+    `(;; Emacs
+      ("\\`\\*Miniedit Help\\*\\'")
+      ("\\`\\*Help\\*\\'")
+      (help-mode)
+      (completion-list-mode)
+      (compilation-mode)
+      (grep-mode)
+      (occur-mode)
+      ("\\`\\*Pp Macroexpand Output\\*\\'")
+      ("\\`\\*Shell Command Output\\*\\'")
+      ("\\`\\*sdic\\*\\'")
+      ;; Undo-Tree
+      ("\\` \\*undo-tree\\*\\'"
+       ,my/popup-side-window-functions (side . right) (window-width . 60))
+      ;; Anything
+      ("^\\*anything.*\\*$")
+      ;; Ruby
+      ("\\`\\*ri-doc\\*\\'"
+       ,my/popup-side-window-functions (side . bottom) (window-height . 20))
+      (inf-ruby-mode
+       ,my/popup-side-window-functions (side . bottom) (window-height . 20))
+      ;; Python
+      ("\\`\\*Python\\*\\'")
+      ("\\`\\*Python Help\\*\\'"
+       ,my/popup-side-window-functions (side . bottom) (window-height . 20))
+      ("\\`\\*jedi:doc\\*\\'")
+      ;; Go: split the main window, as a left side window would take
+      ;; over treemacs' one.
+      ("\\`\\*go-direx:"
+       (display-buffer-reuse-window display-buffer-in-direction)
+       (direction . left) (window . main) (window-width . 0.3) (dedicated . t))
+      ;; flycheck
+      (flycheck-error-list-mode)
+      ;; CoffeeScript
+      ("\\`\\*CoffeeREPL\\*\\'")
+      ;; Clojure
+      (cider-repl-mode)
+      ;; Scheme
+      ("\\`\\*scheme\\*\\'")
+      ;; Slime
+      ("\\`\\*slime-apropos\\*\\'")
+      ("\\`\\*slime-macroexpansion\\*\\'")
+      ("\\`\\*slime-description\\*\\'")
+      ("\\`\\*slime-compilation\\*\\'")
+      ("\\`\\*slime-xref\\*\\'")
+      (sldb-mode)
+      (slime-repl-mode)
+      (slime-connection-list-mode))
+    "Buffers shown as popups, with where to show them.")
 
-  ;; Disable helm-mode on direx:do-copy-files
-  (defun my/direx--copy-files-around (orig-fun &rest args)
-    (let ((helm-mode-p helm-mode))
-      (when helm-mode-p (helm-mode -1))
-      (unwind-protect
-          (apply orig-fun args)
-        (when helm-mode-p (helm-mode 1)))))
-  (advice-add 'direx:do-copy-files :around #'my/direx--copy-files-around)
-  ) ;; direx
+  (dolist (rule my/popup-buffer-rules)
+    (let ((condition (car rule)))
+      (add-to-list 'display-buffer-alist
+                   `(,(if (symbolp condition)
+                          (cons 'major-mode condition)
+                        condition)
+                     ,@(or (cdr rule)
+                           `(,my/popup-side-window-functions
+                             (side . bottom) (window-height . 15))))
+                   t)))
+  (setq popper-reference-buffers (mapcar #'car my/popup-buffer-rules))
+  ;; Leave placement to `display-buffer-alist'.
+  (setq popper-display-control nil)
+  (popper-mode 1)
+  ) ;; popper
+
+
+;;; Replaced by popper and display-buffer-alist
+;; ;;; popwin
+;; (use-package popwin
+;;   :ensure t
+;;   ;;:bind-keymap ("M-g w" . popwin:keymap)
+;;   ;;:bind ("M-g w i" . import-popwin)
+;;   ;; ;; helm binding
+;;   ;; ;; (global-set-key (kbd "C-h l")  'popwin:popup-last-buffer)
+;;   ;; ;; (global-set-key (kbd "C-h SPC") 'popwin:select-popup-window)
+;;
+;;   :config
+;;   (popwin-mode 1)
+;;
+;;   ;; remove from default config
+;;   (dolist (stuff '("*vc-diff*" "*vc-change-log*"))
+;;     (delete stuff popwin:special-display-config))
+;;
+;;   ;; basic
+;;   (push '("*Help*" :stick t :noselect t) popwin:special-display-config)
+;;   (push '("*sdic*") popwin:special-display-config)
+;;
+;;   ;; Ruby
+;;   (push '("*ri-doc*" :stick t :height 20) popwin:special-display-config)
+;;   (push '(inf-ruby-mode :stick t :height 20) popwin:special-display-config)
+;;
+;;   ;; python
+;;   (push '("*Python*"   :stick t) popwin:special-display-config)
+;;   (push '("*Python Help*" :stick t :height 20) popwin:special-display-config)
+;;   (push '("*jedi:doc*" :stick t :noselect t) popwin:special-display-config)
+;;
+;;   ;; Go
+;;   (push '("^\*go-direx:" :position left :width 0.3 :dedicated t :stick t :regexp t)
+;;         popwin:special-display-config)
+;;
+;;   ;; flycheck
+;;   (push '(flycheck-error-list-mode :stick t) popwin:special-display-config)
+;;
+;;   ;; CoffeeScript
+;;   (push '("*CoffeeREPL*" :stick t) popwin:special-display-config)
+;;
+;;   ;; Clojure
+;;   (push '(cider-repl-mode :stick t) popwin:special-display-config)
+;;
+;;   ;; Slime
+;;   ;;   Apropos
+;;   (push '("*slime-apropos*") popwin:special-display-config)
+;;   ;;   Macroexpand
+;;   (push '("*slime-macroexpansion*") popwin:special-display-config)
+;;   ;;   Help
+;;   (push '("*slime-description*") popwin:special-display-config)
+;;   ;;   Compilation
+;;   (push '("*slime-compilation*" :noselect t) popwin:special-display-config)
+;;   ;;   Cross-reference
+;;   (push '("*slime-xref*") popwin:special-display-config)
+;;   ;;   Debugger
+;;   (push '(sldb-mode :stick t) popwin:special-display-config)
+;;   ;;   REPL
+;;   (push '(slime-repl-mode) popwin:special-display-config)
+;;   ;;   Connections
+;;   (push '(slime-connection-list-mode) popwin:special-display-config)
+;;
+;;   ;; Direx
+;;   (push '(direx:direx-mode :position left :width 40 :dedicated t) popwin:special-display-config)
+;;
+;;   ;; popwin calls `delete-other-windows' on the selected window when it
+;;   ;; makes a popup, which fails on a side window such as treemacs'.
+;;   ;; Build the popup from the frame's main window instead.
+;;   (defun my/popwin--avoid-side-window (window)
+;;     (if (window-parameter window 'window-side)
+;;         (window-main-window (window-frame window))
+;;       window))
+;;   (advice-add 'popwin:last-selected-window :filter-return
+;;               #'my/popwin--avoid-side-window)
+;;
+;;   ) ;; popwin
+
+
+;;; Replaced by treemacs
+;; ;;;; direx
+;; ;; -> https://github.com/m2ym/direx-el
+;; (use-package direx
+;;   :ensure t
+;;   :bind (("C-c j" . my/dired-jump)
+;;          :map direx:direx-mode-map
+;;          ("C-h" . direx:up-item)
+;;          ("C-g" . quit-window))
+;;
+;;   :init
+;;   ;; http://syohex.hatenablog.com/entry/20130202/1359814263
+;;   (defun my/dired-jump ()
+;;     (interactive)
+;;     (cond (current-prefix-arg
+;;            (dired-jump))
+;;           ((not (one-window-p)
+;;                 ;; (< (window-width) 100)
+;;                 )
+;;            (or (ignore-errors
+;;                  (direx-project:jump-to-project-root) t)
+;;                (direx:jump-to-directory)))
+;;           (t
+;;            (or (ignore-errors
+;;                  (direx-project:jump-to-project-root-other-window) t)
+;;                (direx:jump-to-directory-other-window)))))
+;;
+;;   :config
+;;   ;; direx:item leaves children/overlay/open without :initform and reads
+;;   ;; them before they are set; current EIEIO signals unbound-slot there.
+;;   ;; Read unbound slots as nil, as older EIEIO did.
+;;   (cl-defmethod slot-unbound ((_obj direx:item) _class _slot _fn) nil)
+;;
+;;   ;; Disable helm-mode on direx:do-copy-files
+;;   (defun my/direx--copy-files-around (orig-fun &rest args)
+;;     (let ((helm-mode-p helm-mode))
+;;       (when helm-mode-p (helm-mode -1))
+;;       (unwind-protect
+;;           (apply orig-fun args)
+;;         (when helm-mode-p (helm-mode 1)))))
+;;   (advice-add 'direx:do-copy-files :around #'my/direx--copy-files-around)
+;;   ) ;; direx
 
 
 ;;;; treemacs

@@ -59,7 +59,7 @@ Each file in `init-loader/` is a symlink into `init/`, and its numeric prefix de
 | 10 | `10_global-keys.el` | `init/global-keys.el` | raw global key remaps only (`global-set-key` / `define-key` on `global-map`, `ctl-x-map`) |
 | 20 | `20_builtin-settings.el` | `init/builtin-settings.el` | `use-package` blocks for **built-in** packages (isearch, dired, paren, elec-pair, align, display-line-numbers, uniquify, …) |
 | 30 | `30_custom-functions.el` | `init/custom-functions.el` | hand-written `defun`/`defadvice` that depend only on built-ins, each bound inline right below its definition |
-| 40 | `40_extra-utils.el` | `init/extra-utils.el` | third-party editing/UI packages (helm, elscreen, popwin, avy, anzu, undo-tree, which-key, paredit, evil, …) |
+| 40 | `40_extra-utils.el` | `init/extra-utils.el` | third-party editing/UI packages (helm, elscreen, popper, avy, anzu, undo-tree, which-key, paredit, evil, …) |
 | 50 | `50_dev-tools.el` | `init/dev-tools.el` | language-**agnostic** dev tooling: magit/vc, ediff, company + auto-complete, projectile, gtags, compile/quickrun, flycheck, yasnippet, editorconfig |
 | 60 | `60_prog-langs.el` | `init/prog-langs.el` | per-language major modes and language-specific tooling (Go, C/C++, Perl/cperl, Python, Ruby, Rust, JS/js2, Haskell, Elixir, Erlang, Clojure, Scheme, Common Lisp, YAML, Markdown, PlantUML, SQL, sh, asm, conf, vimrc) plus `lsp-mode`/`dap-mode` (currently wired to Go only) |
 | 70 | `70_org-settings.el` | `init/org-settings.el` | org-mode and its ecosystem |
@@ -105,7 +105,7 @@ Match the surrounding file; the codebase is old enough that two generations of s
 - **`:hook` must use mode names without the `-hook` suffix.** use-package appends `-hook` when the symbol is unbound or ends in `-mode`, so `:hook (conf-mode-hook . foo)` expands to the non-existent `conf-mode-hook-hook` and silently does nothing for any package that is not already loaded. Write `:hook ((prog-mode text-mode conf-mode) . foo)`. Existing `foo-mode-hook` spellings in this repo happen to work only because those hook variables are preloaded.
 - **Keybindings** live next to what they activate: inline `global-set-key` directly under the `defun` in `custom-functions.el`, `:bind` inside the package's own `use-package` block elsewhere, and `global-keys.el` exclusively for raw global remaps.
 - **Terminal vs GUI branches** (`window-system`, `(eq system-type 'darwin)`) exist in several places; preserve both branches when editing.
-- **Commented-out blocks are intentional history**, not cruft: the alternate Go setup and the TypeScript/tide + web-mode/emmet blocks in `prog-langs.el`, `helm-descbinds` marked `:disabled t`, and the mozc block. Do not delete or re-enable them silently.
+- **Commented-out blocks are intentional history**, not cruft: the alternate Go setup and the TypeScript/tide + web-mode/emmet blocks in `prog-langs.el`, `helm-descbinds` marked `:disabled t`, the popwin and direx blocks in `extra-utils.el`, and the mozc block. Do not delete or re-enable them silently.
 - Comments and commit messages are English; user-facing discussion in this repo is Japanese.
 
 ## Keybindings that break normal Emacs assumptions
@@ -127,7 +127,7 @@ Fundamental keys are remapped; assume nothing about defaults when editing keymap
 ## Fragile areas
 
 - **Legacy `defadvice`** (not `advice-add`) on `font-lock-mode`, `quit-window`, `help-follow` in `custom-functions.el`, and `defadvice server-execute` in `init.el`. They require the accompanying `ad-enable-advice`/`ad-activate` calls to stay intact.
-- `advice-add :around` on `dired-up-directory` (`builtin-settings.el`), `direx:do-copy-files`, and `evil-paste-pop*` — these depend on exact upstream function names.
+- `advice-add :around` on `dired-up-directory` (`builtin-settings.el`) and `evil-paste-pop*` — these depend on exact upstream function names.
 - Dired's `use-package` block nests several `with-eval-after-load` forms (view, image-mode, tar-mode, archive-mode) that restore `C-m` behavior; rewriting the block tends to drop them.
 - `theme-settings.el` mutates the `default` face at runtime on frame focus changes (tmux-style active/inactive dimming) in addition to its static `custom-set-faces` block, so static `default` face edits get overwritten on the next focus event. Faces are raw hex/X11 colors with no abstraction, edited one by one. Active theme: `tokyo-night`.
 - `mode-line-mule-info` is patched with a string-level `cl-substitute` on `"%z"` in `custom-functions.el`.
