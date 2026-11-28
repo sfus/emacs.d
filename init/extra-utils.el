@@ -420,15 +420,16 @@
         (dired-jump)
       (my/treemacs-show-project-workspace)))
 
-  ;; Open a directory as a tree when the emacsclient frame asks for it.
-  ;; The variable is read from the client frame's environment, so only
-  ;; callers that set EMACS_DIRECTORY_VIEW=tree get the tree.
-  (defun my/treemacs-show-tree-for-client ()
-    (when (and (derived-mode-p 'dired-mode)
-               (one-window-p)
-               (equal (getenv "EMACS_DIRECTORY_VIEW" (selected-frame)) "tree"))
-      (my/treemacs-jump)))
-  (add-hook 'server-switch-hook #'my/treemacs-show-tree-for-client)
+  ;; Open a directory as a tree when emacsclient or emacs is given a
+  ;; directory: server-switch-hook runs after a client's buffer is shown,
+  ;; emacs-startup-hook after the command-line arguments are visited.
+  (defun my/treemacs-show-tree-for-directory ()
+    (with-current-buffer (window-buffer (selected-window))
+      (when (and (derived-mode-p 'dired-mode)
+                 (one-window-p))
+        (my/treemacs-jump))))
+  (add-hook 'server-switch-hook #'my/treemacs-show-tree-for-directory)
+  (add-hook 'emacs-startup-hook #'my/treemacs-show-tree-for-directory)
 
   :config
   (setq treemacs-width 40)
