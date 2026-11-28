@@ -90,9 +90,14 @@
 ;; http://qiita.com/tstomoki/items/24d63217f797c6929a23
 (when (eq system-type 'darwin)
   (defun copy-from-osx ()
-    (shell-command-to-string "pbpaste"))
+    ;; Bind default-directory: pbcopy/pbpaste do not depend on the working
+    ;; directory, and starting a process in a directory that no longer exists
+    ;; fails with "Setting current directory: No such file or directory".
+    (let ((default-directory temporary-file-directory))
+      (shell-command-to-string "pbpaste")))
   (defun paste-to-osx (text &optional push)
-    (let ((process-connection-type nil))
+    (let ((process-connection-type nil)
+          (default-directory temporary-file-directory))
       (let ((proc (start-process "pbcopy" "*Messages*" "pbcopy")))
         (process-send-string proc text)
         (process-send-eof proc))))
