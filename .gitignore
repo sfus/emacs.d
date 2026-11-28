@@ -17,3 +17,5 @@ recentf
 
 # local CA certificates for gnutls-trustfiles (machine specific, never commit)
 certs/
+
+.cache/

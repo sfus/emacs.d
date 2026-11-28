@@ -342,7 +342,7 @@
 ;; -> https://github.com/m2ym/direx-el
 (use-package direx
   :ensure t
-  :bind (("C-x C-j" . my/dired-jump)
+  :bind (("C-c j" . my/dired-jump)
          :map direx:direx-mode-map
          ("C-h" . direx:up-item)
          ("C-g" . quit-window))
@@ -364,16 +364,6 @@
                  (direx-project:jump-to-project-root-other-window) t)
                (direx:jump-to-directory-other-window)))))
 
-  ;; Open a directory as a tree when the emacsclient frame asks for it.
-  ;; The variable is read from the client frame's environment, so only
-  ;; callers that set EMACS_DIRECTORY_VIEW=tree get the tree.
-  (defun my/direx-show-tree-for-client ()
-    (when (and (derived-mode-p 'dired-mode)
-               (one-window-p)
-               (equal (getenv "EMACS_DIRECTORY_VIEW" (selected-frame)) "tree"))
-      (my/dired-jump)))
-  (add-hook 'server-switch-hook #'my/direx-show-tree-for-client)
-
   :config
   ;; direx:item leaves children/overlay/open without :initform and reads
   ;; them before they are set; current EIEIO signals unbound-slot there.
@@ -389,6 +379,60 @@
         (when helm-mode-p (helm-mode 1)))))
   (advice-add 'direx:do-copy-files :around #'my/direx--copy-files-around)
   ) ;; direx
+
+
+;;;; treemacs
+;; -> https://github.com/Alexander-Miller/treemacs
+(use-package treemacs
+  :ensure t
+  :bind (("C-x C-j" . my/treemacs-jump))
+  :init
+  ;; treemacs shares one list of workspaces across frames but lets each
+  ;; frame pick its own workspace.  Give every project a workspace named
+  ;; after its root, so frames showing different projects do not rewrite
+  ;; each other's tree.
+  (defun my/treemacs-show-project-workspace ()
+    ;; The workspace functions are not autoloaded.
+    (require 'treemacs)
+    (let* (;; Must come first: it loads the persisted workspaces, which the
+           ;; lookup and creation below neither load nor survive.
+           (current (treemacs-current-workspace))
+           ;; treemacs stores project paths as truenames; name the
+           ;; workspace the same way so a symlinked path finds it too.
+           (root (file-truename
+                  (or (when-let ((project (project-current)))
+                        (project-root project))
+                      default-directory)))
+           (path (directory-file-name root))
+           (workspace (or (treemacs-find-workspace-by-name path)
+                          (cadr (treemacs-do-create-workspace path)))))
+      (unless (eq workspace current)
+        (treemacs-do-switch-workspace workspace))
+      (unless (treemacs-workspace->projects workspace)
+        (treemacs-do-add-project-to-workspace
+         path (file-name-nondirectory path)))
+      (treemacs-select-window)))
+
+  (defun my/treemacs-jump ()
+    "Show the current project's own treemacs workspace; with a prefix, `dired-jump'."
+    (interactive)
+    (if current-prefix-arg
+        (dired-jump)
+      (my/treemacs-show-project-workspace)))
+
+  ;; Open a directory as a tree when the emacsclient frame asks for it.
+  ;; The variable is read from the client frame's environment, so only
+  ;; callers that set EMACS_DIRECTORY_VIEW=tree get the tree.
+  (defun my/treemacs-show-tree-for-client ()
+    (when (and (derived-mode-p 'dired-mode)
+               (one-window-p)
+               (equal (getenv "EMACS_DIRECTORY_VIEW" (selected-frame)) "tree"))
+      (my/treemacs-jump)))
+  (add-hook 'server-switch-hook #'my/treemacs-show-tree-for-client)
+
+  :config
+  (setq treemacs-width 40)
+  ) ;; treemacs
 
 
 ;;; anzu
