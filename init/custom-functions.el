@@ -142,12 +142,15 @@ With argument, do this that many times."
 (global-set-key (kbd "C-M-o") 'my/other-window-or-dired-other-window)
 
 ;; C-g on dired => delete-window
+;; Keep buffers that an emacsclient is waiting on: killing the client's
+;; last buffer ends the client.
 (defun my/quit-dired-other-window ()
   (interactive)
   (if (or (not (eq major-mode 'dired-mode))
           (one-window-p))
       (keyboard-quit)
-    (kill-this-buffer)
+    (unless (bound-and-true-p server-buffer-clients)
+      (kill-this-buffer))
     (delete-window)))
 (with-eval-after-load 'dired
   (define-key dired-mode-map (kbd "C-g") 'my/quit-dired-other-window))

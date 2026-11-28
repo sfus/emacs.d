@@ -364,6 +364,16 @@
                  (direx-project:jump-to-project-root-other-window) t)
                (direx:jump-to-directory-other-window)))))
 
+  ;; Open a directory as a tree when the emacsclient frame asks for it.
+  ;; The variable is read from the client frame's environment, so only
+  ;; callers that set EMACS_DIRECTORY_VIEW=tree get the tree.
+  (defun my/direx-show-tree-for-client ()
+    (when (and (derived-mode-p 'dired-mode)
+               (one-window-p)
+               (equal (getenv "EMACS_DIRECTORY_VIEW" (selected-frame)) "tree"))
+      (my/dired-jump)))
+  (add-hook 'server-switch-hook #'my/direx-show-tree-for-client)
+
   :config
   ;; direx:item leaves children/overlay/open without :initform and reads
   ;; them before they are set; current EIEIO signals unbound-slot there.
