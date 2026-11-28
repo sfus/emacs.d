@@ -431,8 +431,80 @@
   (add-hook 'server-switch-hook #'my/treemacs-show-tree-for-directory)
   (add-hook 'emacs-startup-hook #'my/treemacs-show-tree-for-directory)
 
+  (defvar my/treemacs-changed-only-roots nil
+    "Project roots (truenames, no trailing slash) whose trees show only
+files with git changes.")
+
+  ;; The git status table maps paths to faces, not to the status
+  ;; characters the docstring of `treemacs-pre-file-insert-predicates'
+  ;; describes.
+  (defconst my/treemacs-changed-faces
+    '(treemacs-git-modified-face
+      treemacs-git-untracked-face
+      treemacs-git-added-face
+      treemacs-git-renamed-face
+      treemacs-git-conflict-face)
+    "Git status faces of the files a changed-only tree keeps.")
+
+  (defun my/treemacs--normalize-root (path)
+    (directory-file-name (file-truename (expand-file-name path))))
+
+  (defun my/treemacs-hide-unchanged-p (path git-info)
+    "Return non-nil when PATH is in a changed-only project and neither has
+a git change nor contains one."
+    (and (seq-some (lambda (root)
+                     (or (string= path root)
+                         (string-prefix-p (file-name-as-directory root) path)))
+                   my/treemacs-changed-only-roots)
+         (not (memq (gethash path git-info) my/treemacs-changed-faces))
+         (not (and (file-directory-p path)
+                   (let ((prefix (file-name-as-directory path)))
+                     (catch 'found
+                       (maphash (lambda (file face)
+                                  (when (and (string-prefix-p prefix file)
+                                             (memq face my/treemacs-changed-faces))
+                                    (throw 'found t)))
+                                git-info)
+                       nil))))))
+
+  (defun my/treemacs--refresh-project (root)
+    "Redraw every treemacs buffer showing ROOT, if treemacs is loaded."
+    (when (featurep 'treemacs)
+      ;; Recentering fails for a buffer not shown in the selected window,
+      ;; which is the case for every other frame's tree.
+      (treemacs-without-recenter
+       (treemacs-run-in-every-buffer
+        (when (equal (treemacs-workspace->name workspace) root)
+          (treemacs--do-refresh (current-buffer) 'all))))))
+
+  (defun my/treemacs-changed-only-on (path)
+    "Show only files with git changes in the trees of the project at PATH."
+    (let ((root (my/treemacs--normalize-root path)))
+      (add-to-list 'my/treemacs-changed-only-roots root)
+      (my/treemacs--refresh-project root)))
+
+  (defun my/treemacs-changed-only-off (path)
+    "Show all files again in the trees of the project at PATH."
+    (let ((root (my/treemacs--normalize-root path)))
+      (setq my/treemacs-changed-only-roots
+            (delete root my/treemacs-changed-only-roots))
+      (my/treemacs--refresh-project root)))
+
+  (defun my/treemacs-toggle-changed-only ()
+    "Toggle showing only files with git changes for this tree's project."
+    (interactive)
+    (let ((root (treemacs-workspace->name (treemacs-current-workspace))))
+      (if (member root my/treemacs-changed-only-roots)
+          (my/treemacs-changed-only-off root)
+        (my/treemacs-changed-only-on root))))
+
   :config
   (setq treemacs-width 40)
+  ;; The changed-only filter reads the git status table at render time;
+  ;; deferred mode hands it only the previous run's results.
+  (treemacs-git-mode 'extended)
+  (add-to-list 'treemacs-pre-file-insert-predicates #'my/treemacs-hide-unchanged-p)
+  (define-key treemacs-toggle-map (kbd "m") #'my/treemacs-toggle-changed-only)
   ) ;; treemacs
 
 
