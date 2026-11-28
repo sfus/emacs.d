@@ -365,6 +365,11 @@
                (direx:jump-to-directory-other-window)))))
 
   :config
+  ;; direx:item leaves children/overlay/open without :initform and reads
+  ;; them before they are set; current EIEIO signals unbound-slot there.
+  ;; Read unbound slots as nil, as older EIEIO did.
+  (cl-defmethod slot-unbound ((_obj direx:item) _class _slot _fn) nil)
+
   ;; Disable helm-mode on direx:do-copy-files
   (defun my/direx--copy-files-around (orig-fun &rest args)
     (let ((helm-mode-p helm-mode))
