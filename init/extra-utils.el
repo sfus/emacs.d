@@ -606,6 +606,10 @@ a git change nor contains one."
   (treemacs-git-mode 'extended)
   (add-to-list 'treemacs-pre-file-insert-predicates #'my/treemacs-hide-unchanged-p)
   (define-key treemacs-toggle-map (kbd "m") #'my/treemacs-toggle-changed-only)
+  (define-key treemacs-mode-map (kbd "j") #'treemacs-next-line)
+  (define-key treemacs-mode-map (kbd "k") #'treemacs-previous-line)
+  (define-key treemacs-mode-map (kbd "C-h") #'treemacs-COLLAPSE-action)
+  (define-key treemacs-mode-map (kbd ",") #'my/treemacs-toggle-changed-only)
   ) ;; treemacs
 
 
