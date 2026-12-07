@@ -601,6 +601,11 @@ a git change nor contains one."
 
   :config
   (setq treemacs-width 40)
+  ;; Persisted projects whose directory is gone (removed worktrees) are
+  ;; dropped silently.  The default 'ask prompts from completing-read,
+  ;; which blocks the daemon when treemacs first loads from
+  ;; server-switch-hook.
+  (setq treemacs-missing-project-action 'remove)
   ;; The changed-only filter reads the git status table at render time;
   ;; deferred mode hands it only the previous run's results.
   (treemacs-git-mode 'extended)
