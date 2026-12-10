@@ -61,7 +61,7 @@ Each file in `init-loader/` is a symlink into `init/`, and its numeric prefix de
 | 30 | `30_custom-functions.el` | `init/custom-functions.el` | hand-written `defun`/`defadvice` that depend only on built-ins, each bound inline right below its definition |
 | 40 | `40_extra-utils.el` | `init/extra-utils.el` | third-party editing/UI packages (helm, elscreen, popper, avy, anzu, undo-tree, which-key, paredit, evil, …) |
 | 50 | `50_dev-tools.el` | `init/dev-tools.el` | language-**agnostic** dev tooling: magit/vc, ediff, company + auto-complete, projectile, gtags, compile/quickrun, flycheck, yasnippet, editorconfig |
-| 60 | `60_prog-langs.el` | `init/prog-langs.el` | per-language major modes and language-specific tooling (Go, C/C++, Perl/cperl, Python, Ruby, Rust, JS/js2, Haskell, Elixir, Erlang, Clojure, Scheme, Common Lisp, YAML, Markdown, PlantUML, SQL, sh, asm, conf, vimrc) plus `lsp-mode`/`dap-mode` (currently wired to Go only) |
+| 60 | `60_prog-langs.el` | `init/prog-langs.el` | per-language major modes and language-specific tooling (Go, C/C++, Perl/cperl, Python, Ruby, Rust, JS/js2, Kotlin, Haskell, Elixir, Erlang, Clojure, Scheme, Common Lisp, YAML, Markdown, PlantUML, SQL, sh, asm, conf, vimrc) plus `lsp-mode` (wired to Go and to Kotlin via JetBrains' `kotlin-lsp`) and `dap-mode` (Go only) |
 | 70 | `70_org-settings.el` | `init/org-settings.el` | org-mode and its ecosystem |
 | 99 | `99_theme-settings.el` | `init/theme-settings.el` | theme load + `custom-set-faces` overrides, loaded last so it wins |
 
@@ -132,4 +132,4 @@ Fundamental keys are remapped; assume nothing about defaults when editing keymap
 - `theme-settings.el` mutates the `default` face at runtime on frame focus changes (tmux-style active/inactive dimming) in addition to its static `custom-set-faces` block, so static `default` face edits get overwritten on the next focus event. Faces are raw hex/X11 colors with no abstraction, edited one by one. Active theme: `tokyo-night`.
 - `mode-line-mule-info` is patched with a string-level `cl-substitute` on `"%z"` in `custom-functions.el`.
 - `cperl-mode` is aliased over `perl-mode`, with a block of deliberately unset default bindings.
-- Many features depend on external binaries: `rg` (helm grep), GNU Global (`gtags`/`ggtags`), `gofmt`/`goimports`/`dlv`, `clang-format`, `flake8` (`~/.config/flake8`), `sbcl`, `plantuml`, and macOS-only `pbcopy`/`pbpaste`/`osascript`.
+- Many features depend on external binaries: `rg` (helm grep), GNU Global (`gtags`/`ggtags`), `gofmt`/`goimports`/`dlv`, `kotlin-lsp` (`brew install JetBrains/utils/kotlin-lsp`), `clang-format`, `flake8` (`~/.config/flake8`), `sbcl`, `plantuml`, and macOS-only `pbcopy`/`pbpaste`/`osascript`.

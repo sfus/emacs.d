@@ -13,7 +13,7 @@
   :commands lsp-deferred
   :bind (:map lsp-mode-map
               ("M-." . lsp-find-definition))
-  :hook (go-mode . lsp-deferred)
+  :hook ((go-mode kotlin-mode) . lsp-deferred)
   :init
   (setq lsp-keymap-prefix "C-c l")
   :config
@@ -22,6 +22,22 @@
         lsp-eldoc-enable-hover t
         lsp-eldoc-render-all t ;; Show more complete hover info
         )
+
+  ;; JetBrains' official Kotlin language server (brew install
+  ;; JetBrains/utils/kotlin-lsp).  lsp-mode only bundles the deprecated
+  ;; fwcd client (kotlin-ls, priority -1), so register this one above it.
+  (lsp-register-client
+   (make-lsp-client
+    :new-connection (lsp-stdio-connection '("kotlin-lsp" "--stdio"))
+    :activation-fn (lsp-activate-on "kotlin")
+    :major-modes '(kotlin-mode)
+    :priority 0
+    :notification-handlers
+    (lsp-ht ("intellij/importLog" #'ignore)
+            ("intellij/workspaceImportState" #'ignore)
+            ("intellij/workspaceImportStatus" #'ignore)
+            ("intellij/ready-for-test" #'ignore))
+    :server-id 'kotlin-jb-lsp))
   ) ;; lsp-mode
 
 ;; disable native eldoc (use lsp only)
@@ -434,6 +450,13 @@
     (setq-local sgml-basic-offset js2-basic-offset))
   (add-hook 'js2-jsx-mode-hook #'my/set-jsx-indentation)
   ) ;; js2-mode
+
+
+;;; kotlin-mode
+(use-package kotlin-mode
+  :ensure t
+  :defer t
+  ) ;; kotlin-mode
 
 
 ;;; markdown.el
